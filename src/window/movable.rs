@@ -380,7 +380,7 @@ impl AppWindow {
         let own = Bounds::new(self.window_spot(o, inner, window.viewport_size()), size(inner.width + border * 2.0, inner.height + border * 2.0));
         // Closed while still growing: it turns back from where it got to.
         let (from, opacity) = o.motion.as_ref().map_or((own, 1.0), |m| m.frame(own, now));
-        let anchor = gpui_shell::overlay_anchor(window.window_handle().window_id(), name).filter(|_| !cx.reduce_motion());
+        let anchor = herdr_shell::overlay_anchor(window.window_handle().window_id(), name).filter(|_| !cx.reduce_motion());
         let motion = Motion::close(from, opacity, anchor, now);
         let wait = Duration::from_millis(motion.ms as u64);
         let gone = id.to_owned();

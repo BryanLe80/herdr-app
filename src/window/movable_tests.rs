@@ -382,7 +382,7 @@ fn rounded(b: gpui::Bounds<gpui::Pixels>) -> [f32; 4] {
 /// Where "btn" is drawn now, as the engine finds it.
 fn anchor_rect(cx: &mut gpui::VisualTestContext) -> Option<[f32; 4]> {
     let window = cx.update(|window, _| window.window_handle().window_id());
-    gpui_shell::overlay_anchor(window, "btn").map(rounded)
+    herdr_shell::overlay_anchor(window, "btn").map(rounded)
 }
 
 /// The window's frame while it moves; None once it stands.
