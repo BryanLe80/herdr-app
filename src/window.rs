@@ -469,6 +469,9 @@ pub struct AppWindow {
     /// looked at in place of its parent. Not saved; the pane keeps its own.
     swapped: HashMap<String, String>,
     float_drag: Option<floats::FloatDrag>,
+    /// A float drag ended by a buttonless move: a mouse up that still comes
+    /// belongs to that drag and must not click what's under it.
+    float_up_swallow: bool,
     pane_drag: Option<pane_drag::PaneDrag>,
     pane_grip_hover: Option<String>,
     /// Each pane's top row the grip sits centered in: its top header, else a strip.
@@ -614,6 +617,7 @@ impl AppWindow {
             agent_focused: None,
             swapped: HashMap::new(),
             float_drag: None,
+            float_up_swallow: false,
             pane_drag: None,
             pane_grip_hover: None,
             pane_grip_rows: RefCell::default(),
@@ -7274,7 +7278,7 @@ export default class Probe extends View {
             let start = this.bounds.borrow()[&super::floats::slot("float")].center();
             let end = point(owner.right() - px(1.0), owner.center().y);
             this.float_press("float", "root", start);
-            this.float_move(end, true, cx);
+            this.float_move(end, Some(gpui::MouseButton::Left), window, cx);
             assert!(this.float_release(end, window, cx));
             assert_eq!(this.shown_chrome().floating[0].edge, crate::layout::Edge::Right);
             assert_eq!(this.file_chrome.floating[0].edge, crate::layout::Edge::Left);
@@ -9127,6 +9131,7 @@ export default class Probe extends View {
     }
 
     include!("window/pane_size_tests.rs");
+    include!("window/floats_tests.rs");
 
     /// What a `{"command":"tab.move","args":{"by":-1}}` key runs.
     #[test]
