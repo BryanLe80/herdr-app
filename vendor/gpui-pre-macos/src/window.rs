@@ -8,7 +8,7 @@ use crate::{
 };
 use anyhow::Result;
 use block2::RcBlock;
-use dispatch2::{DispatchQueue, MainThreadBound};
+use dispatch2::DispatchQueue;
 use gpui::{
     AnyWindowHandle, BackgroundExecutor, Bounds, Capslock, CursorStyle, ExternalDragPayload,
     ExternalPaths, FileDropEvent, ForegroundExecutor, FrameRequestSource, KeyDownEvent, Keystroke,
@@ -1164,7 +1164,6 @@ impl MacWindow {
                 .then(|| {
                     let weak_state = weak_state.clone();
                     let native_view = native_view_ptr.cast::<NSView>();
-                    let frame_queued = Rc::new(Cell::new(false));
                     Rc::new(DisplayLinkFrames::new(
                         marker,
                         |target, selector| {
@@ -1174,26 +1173,10 @@ impl MacWindow {
                                 .as_ref()
                                 .displayLinkWithTarget_selector(target, selector)
                         },
-                        // HERDR: draw each tick from the main queue, behind the work already
-                        // waiting there, so back-to-back frames cannot starve it.
                         move || {
-                            if frame_queued.replace(true) {
-                                return;
+                            if let Some(window_state) = weak_state.upgrade() {
+                                display_link_frame(&window_state);
                             }
-                            let job = MainThreadBound::new(
-                                (weak_state.clone(), frame_queued.clone()),
-                                marker,
-                            );
-                            DispatchQueue::main().exec_async(move || {
-                                let Some(marker) = MainThreadMarker::new() else {
-                                    return;
-                                };
-                                let (weak_state, frame_queued) = job.into_inner(marker);
-                                frame_queued.set(false);
-                                if let Some(window_state) = weak_state.upgrade() {
-                                    display_link_frame(&window_state);
-                                }
-                            });
                         },
                     ))
                 });
@@ -3753,9 +3736,6 @@ fn display_link_frame(window_state: &Rc<Mutex<MacWindowState>>) {
     let FrameSource::View(frames) = &lock.frame_source else {
         return;
     };
-    if !frames.is_active() {
-        return;
-    }
     let frames = frames.clone();
     let Some(mut callback) = lock.request_frame_callback.take() else {
         return;
